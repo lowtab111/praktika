@@ -1,6 +1,5 @@
 # Сервис учёта и расчёта стоимости заказов
 
-(https://shields.io)](https://codeclimate.com)
 (https://shields.io)](#тестирование)
 (https://shields.io)](#инспектирование-кода)
 
