@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сервис учёта и расчёта стоимости заказов</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 20px; }
+    h1 { font-size: 22px; margin-top: 0; }
+    .row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    input { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; width: 100%; box-sizing: border-box; }
+    button { background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    .error { color: #dc2626; font-size: 14px; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+    .badge { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 99px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Оформление заказа (скидка 10% от 5 000 ₽)</h1>
+    <div class="row">
+      <input id="item" placeholder="Название товара" value="Клавиатура механическая">
+      <input id="price" type="number" placeholder="Цена" value="3500">
+      <input id="qty" type="number" placeholder="Кол-во" value="2">
+    </div>
+    <button id="addBtn">Создать заказ</button>
+    <div id="error" class="error"></div>
+  </div>
+
+  <div class="card">
+    <h1>Список заказов</h1>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Товар</th><th>Кол-во</th><th>Итого</th><th>Скидка</th></tr>
+      </thead>
+      <tbody id="ordersBody"></tbody>
+    </table>
+  </div>
+
+  <script type="module">
+    const STORAGE_KEY = 'orders_db';
+    const getOrders = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const saveOrder = (order) => {
+      const orders = getOrders();
+      orders.push(order);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+    };
+
+    function createOrder(item, price, quantity) {
+      if (!item || price <= 0 || quantity <= 0) {
+        throw new Error('Некорректные данные заказа');
+      }
+      const rawTotal = price * quantity;
+      const discountApplied = rawTotal >= 5000;
+      const total = discountApplied ? rawTotal * 0.9 : rawTotal;
+      const newOrder = { id: getOrders().length + 1, item, quantity, total, discountApplied };
+      saveOrder(newOrder);
+      return newOrder;
+    }
+
+    function render() {
+      const tbody = document.getElementById('ordersBody');
+      tbody.innerHTML = getOrders().map(o => `
+        <tr>
+          <td>#${o.id}</td>
+          <td>${o.item}</td>
+          <td>${o.quantity}</td>
+          <td>${o.total} ₽</td>
+          <td>${o.discountApplied ? '<span class="badge">10%</span>' : '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => {
+      const errEl = document.getElementById('error');
+      errEl.textContent = '';
+      try {
+        createOrder(
+          document.getElementById('item').value.trim(),
+          Number(document.getElementById('price').value),
+          Number(document.getElementById('qty').value)
+        );
+        render();
+      } catch (e) {
+        errEl.textContent = e.message;
+      }
+    });
+
+    if (getOrders().length === 0) {
+      createOrder('Клавиатура механическая', 3500, 2);
+      createOrder('Коврик для мыши', 800, 1);
+    }
+    render();
+  </script>
+</body>
+</html>
